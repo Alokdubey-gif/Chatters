@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chatters</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12141a;
+    --surface:#1b1e27;
+    --card:#21242f;
+    --card-hi:#2a2e3b;
+    --line:#31364433;
+    --text:#f5f3ef;
+    --muted:#8d93a6;
+    --violet:#7c6bff;
+    --violet-dim:#7c6bff22;
+    --amber:#ffb454;
+    --heart:#ff4d6d;
+    --radius:18px;
+    --font-display:'Space Grotesk', 'Segoe UI', sans-serif;
+    --font-body:'Inter', 'Segoe UI', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:#080910;
+    color:var(--text);
+    font-family:var(--font-body);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    min-height:100vh;
+    padding:32px 12px;
+  }
+  ::selection{ background:var(--violet); color:#fff; }
+  button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+  input, textarea{ font-family:inherit; color:inherit; }
+  a{ color:inherit; text-decoration:none; }
+
+  .phone{
+    width:420px;
+    max-width:100%;
+    height:860px;
+    max-height:calc(100vh - 64px);
+    background:var(--ink);
+    border-radius:38px;
+    border:1px solid #ffffff14;
+    box-shadow: 0 40px 80px -30px #000000aa, 0 0 0 8px #000000cc;
+    overflow:hidden;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+  }
+  .notch{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:120px; height:22px; background:#000; border-radius:0 0 16px 16px; z-index:50;
+  }
+
+  .app{ display:flex; flex-direction:column; height:100%; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 18px 12px;
+    flex-shrink:0;
+  }
+  .logo{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:23px;
+    letter-spacing:-0.03em;
+    display:flex; align-items:center; gap:8px;
+  }
+  .logo .dot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 0 3px #ffb45422;
+  }
+  .icon-btn{
+    width:36px; height:36px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--card);
+    transition:transform .15s ease, background .15s ease;
+  }
+  .icon-btn:hover{ background:var(--card-hi); }
+  .icon-btn:active{ transform:scale(.92); }
+  .icon-btn svg{ width:18px; height:18px; stroke:var(--text); fill:none; stroke-width:1.8; }
+
+  /* ---------- Screens ---------- */
+  .screen{
+    flex:1;
+    overflow-y:auto;
+    padding-bottom:12px;
+    scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{ display:none; }
+  .screen.hidden{ display:none; }
+
+  .section-title{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:19px;
+    padding:6px 18px 14px;
+    letter-spacing:-0.01em;
+  }
+
+  /* ---------- Stories ---------- */
+  .stories{
+    display:flex; gap:14px; padding:4px 18px 18px; overflow-x:auto; scrollbar-width:none;
+  }
+  .stories::-webkit-scrollbar{ display:none; }
+  .story{ flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:6px; width:60px; }
+  .story .ring{
+    width:58px; height:58px; border-radius:50%; padding:2.5px;
+    background:conic-gradient(from 180deg, var(--violet), var(--amber), var(--heart), var(--violet));
+    display:flex; align-items:center; justify-content:center;
+  }
+  .story.seen .ring{ background:#3a3f4d; }
+  .story.self .ring{ background:var(--card-hi); }
+  .avatar{
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:600; font-family:var(--font-display);
+    width:100%; height:100%;
+    position:relative;
+    overflow:hidden;
+    border:2.5px solid var(--ink);
+  }
+  .story .label{ font-size:11px; color:var(--muted); max-width:60px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .story-add{
+    position:absolute; bottom:-2px; right:-2px; width:18px; height:18px; border-radius:50%;
+    background:var(--violet); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700;
+    border:2px solid var(--ink);
+  }
+
+  /* ---------- Feed / Posts ---------- */
+  .post{ margin-bottom:22px; }
+  .post-head{ display:flex; align-items:center; gap:10px; padding:0 16px 10px; }
+  .post-head .avatar{ width:36px; height:36px; font-size:13px; flex-shrink:0; }
+  .post-head .who{ flex:1; min-width:0; }
+  .post-head .name{ font-size:13.5px; font-weight:600; }
+  .post-head .meta{ font-size:11px; color:var(--muted); font-family:var(--font-mono); }
+  .post-head .more{ width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--muted); }
+
+  .art{
+    width:100%; aspect-ratio:1/1; position:relative; overflow:hidden;
+  }
+  .art::after{
+    content:''; position:absolute; inset:0;
+    background:repeating-linear-gradient(115deg, #ffffff 0 2px, transparent 2px 26px);
+    mix-blend-mode:overlay; opacity:.16;
+  }
+  .art .cap{
+    position:absolute; left:14px; bottom:14px; right:14px;
+    font-family:var(--font-display); font-weight:600; font-size:14px;
+    color:#fff; text-shadow:0 2px 10px #00000066;
+    opacity:0; transform:translateY(6px);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+
+  .post-actions{ display:flex; align-items:center; gap:4px; padding:12px 12px 2px; }
+  .post-actions .icon-btn{ background:none; width:34px; height:34px; }
+  .post-actions .icon-btn svg{ width:22px; height:22px; }
+  .push{ margin-left:auto; }
+  .liked svg{ fill:var(--heart); stroke:var(--heart); }
+  .saved svg{ fill:var(--amber); stroke:var(--amber); }
+  .pulse{ animation:pulse .28s ease; }
+  @keyframes pulse{ 50%{ transform:scale(1.28); } }
+
+  .post-stats{ padding:2px 16px 4px; font-size:13px; font-weight:600; }
+  .post-caption{ padding:2px 16px 4px; font-size:13.5px; line-height:1.45; }
+  .post-caption .name{ font-weight:600; margin-right:6px; }
+  .post-comments-link{ padding:2px 16px 8px; font-size:12.5px; color:var(--muted); }
+  .post-comments-link button{ color:var(--muted); }
+  .post-add-comment{ display:flex; align-items:center; gap:8px; padding:6px 16px 0; }
+  .post-add-comment input{
+    flex:1; background:none; border:none; font-size:13px; color:var(--text); padding:6px 0;
+  }
+  .post-add-comment input::placeholder{ color:var(--muted); }
+  .post-add-comment button{ font-size:13px; font-weight:600; color:var(--violet); opacity:.5; }
+  .post-add-comment button.active{ opacity:1; }
+
+  /* ---------- Notifications ---------- */
+  .notif-group-label{ padding:14px 18px 8px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-family:var(--font-mono); }
+  .notif-item{
+    display:flex; align-items:center; gap:12px; padding:10px 18px; position:relative;
+    transition:background .15s ease;
+  }
+  .notif-item:active{ background:var(--card); }
+  .notif-item.unread::before{
+    content:''; position:absolute; left:6px; top:50%; transform:translateY(-50%);
+    width:6px; height:6px; border-radius:50%; background:var(--violet);
+  }
+  .notif-item .avatar{ width:42px; height:42px; font-size:14px; flex-shrink:0; }
+  .notif-item .body{ flex:1; font-size:13.5px; line-height:1.4; }
+  .notif-item .body b{ font-weight:600; }
+  .notif-item .time{ font-size:11px; color:var(--muted); font-family:var(--font-mono); display:block; margin-top:2px; }
+  .notif-thumb{ width:42px; height:42px; border-radius:8px; flex-shrink:0; position:relative; overflow:hidden; }
+  .notif-thumb::after{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 10px); mix-blend-mode:overlay; opacity:.14; }
+  .badge-icon{ width:18px; height:18px; }
+
+  /* ---------- Chat list ---------- */
+  .chat-row{
+    display:flex; align-items:center; gap:12px; padding:10px 18px; transition:background .15s ease;
+  }
+  .chat-row:active{ background:var(--card); }
+  .chat-row .avatar{ width:50px; height:50px; font-size:16px; flex-shrink:0; }
+  .chat-row .mid{ flex:1; min-width:0; }
+  .chat-row .name{ font-size:14px; font-weight:600; }
+  .chat-row .preview{ font-size:12.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px; }
+  .chat-row .preview.unread{ color:var(--text); font-weight:500; }
+  .chat-row .end{ display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+  .chat-row .time{ font-size:11px; color:var(--muted); font-family:var(--font-mono); }
+  .unread-dot{ width:9px; height:9px; border-radius:50%; background:var(--violet); }
+
+  /* ---------- Chat window ---------- */
+  #screen-chatwindow{ display:flex; flex-direction:column; height:100%; }
+  .chatwin-head{ display:flex; align-items:center; gap:10px; padding:16px 14px 14px; flex-shrink:0; }
+  .chatwin-head .avatar{ width:34px; height:34px; font-size:12px; }
+  .chatwin-head .name{ font-size:14.5px; font-weight:600; }
+  .chatwin-head .status{ font-size:11px; color:var(--amber); font-family:var(--font-mono); }
+  .back-btn{ width:32px; height:32px; display:flex; align-items:center; justify-content:center; }
+  .back-btn svg{ width:18px; height:18px; stroke:var(--text); fill:none; stroke-width:2; }
+  .thread{ flex:1; overflow-y:auto; padding:6px 14px; display:flex; flex-direction:column; gap:8px; scrollbar-width:none; }
+  .thread::-webkit-scrollbar{ display:none; }
+  .bubble{ max-width:74%; padding:9px 13px; border-radius:16px; font-size:13.5px; line-height:1.4; }
+  .bubble.them{ align-self:flex-start; background:var(--card); border-bottom-left-radius:5px; }
+  .bubble.me{ align-self:flex-end; background:var(--violet); color:#fff; border-bottom-right-radius:5px; }
+  .bubble .t{ display:block; font-size:10px; margin-top:4px; opacity:.6; font-family:var(--font-mono); }
+  .composer{ display:flex; align-items:center; gap:8px; padding:10px 14px 16px; flex-shrink:0; }
+  .composer input{
+    flex:1; background:var(--card); border:1px solid transparent; border-radius:22px; padding:11px 16px; font-size:13.5px;
+  }
+  .composer input:focus{ outline:none; border-color:var(--violet); }
+  .composer input::placeholder{ color:var(--muted); }
+  .send-btn{
+    width:40px; height:40px; border-radius:50%; background:var(--violet);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .send-btn svg{ width:17px; height:17px; fill:#fff; }
+
+  /* ---------- Profile ---------- */
+  .profile-head{ padding:8px 20px 16px; display:flex; gap:18px; align-items:center; }
+  .profile-head .avatar{ width:78px; height:78px; font-size:26px; flex-shrink:0; }
+  .profile-stats{ display:flex; gap:20px; }
+  .profile-stats .stat{ text-align:center; }
+  .profile-stats .num{ font-family:var(--font-display); font-weight:700; font-size:17px; }
+  .profile-stats .lbl{ font-size:11px; color:var(--muted); }
+  .profile-name{ padding:0 20px; font-size:14.5px; font-weight:600; }
+  .profile-username{ padding:2px 20px 6px; font-size:12.5px; color:var(--muted); font-family:var(--font-mono); }
+  .profile-bio{ padding:0 20px 16px; font-size:13px; line-height:1.5; color:var(--text); opacity:.9; }
+  .profile-actions{ padding:0 20px 18px; display:flex; gap:10px; }
+  .btn{
+    flex:1; padding:9px 0; border-radius:12px; font-size:13px; font-weight:600; text-align:center;
+    background:var(--card); transition:background .15s ease, transform .1s ease;
+  }
+  .btn:active{ transform:scale(.97); }
+  .btn.primary{ background:var(--violet); color:#fff; }
+
+  .tabs{ display:flex; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:0 0 2px; }
+  .tab{
+    flex:1; text-align:center; padding:11px 0; font-size:12px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--muted); font-family:var(--font-mono); border-bottom:2px solid transparent; margin-bottom:-1px;
+  }
+  .tab.active{ color:var(--text); border-color:var(--violet); }
+  .grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:2px; padding:2px; }
+  .grid .cell{ aspect-ratio:1/1; position:relative; overflow:hidden; }
+  .grid .cell::after{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 12px); mix-blend-mode:overlay; opacity:.14; }
+  .empty{ padding:60px 30px; text-align:center; color:var(--muted); font-size:13px; line-height:1.6; }
+  .empty b{ display:block; color:var(--text); font-family:var(--font-display); font-size:16px; margin-bottom:6px; }
+
+  /* ---------- Tab bar ---------- */
+  .tabbar{
+    display:flex; justify-content:space-around; align-items:center;
+    padding:12px 10px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top:1px solid var(--line);
+    background:var(--surface);
+    flex-shrink:0;
+  }
+  .tabbtn{
+    width:46px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    position:relative; transition:background .15s ease;
+  }
+  .tabbtn svg{ width:22px; height:22px; stroke:var(--muted); fill:none; stroke-width:1.8; transition:stroke .15s ease; }
+  .tabbtn.active{ background:var(--violet-dim); }
+  .tabbtn.active svg{ stroke:var(--violet); fill:var(--violet-dim); }
+  .tabbtn .dot-badge{
+    position:absolute; top:6px; right:8px; width:8px; height:8px; border-radius:50%; background:var(--amber);
+    border:2px solid var(--surface);
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position:absolute; inset:0; background:#000000aa; display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:80;
+  }
+  .modal-backdrop.open{ opacity:1; pointer-events:auto; }
+  .modal{
+    width:100%; background:var(--surface); border-radius:22px 22px 0 0; padding:20px 20px calc(22px + env(safe-area-inset-bottom,0px));
+    transform:translateY(16px); transition:transform .2s ease;
+  }
+  .modal-backdrop.open .modal{ transform:translateY(0); }
+  .modal h3{ font-family:var(--font-display); font-size:17px; margin-bottom:14px; }
+  .modal textarea, .modal input[type=text]{
+    width:100%; background:var(--card); border:1px solid transparent; border-radius:12px; padding:12px 14px;
+    font-size:13.5px; color:var(--text); resize:none; margin-bottom:10px;
+  }
+  .modal textarea:focus, .modal input:focus{ outline:none; border-color:var(--violet); }
+  .modal .row{ display:flex; gap:10px; margin-top:6px; }
+
+  a.focus-ok:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--violet); outline-offset:2px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+
+  @media (max-width:460px){
+    body{ padding:0; }
+    .phone{ height:100vh; max-height:100vh; border-radius:0; border:none; box-shadow:none; }
+    .notch{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"></div>
+  <div class="app">
+
+    <!-- ===== TOP BAR ===== -->
+    <div class="topbar" id="topbar">
+      <div class="logo"><span class="dot"></span>Chatters</div>
+      <button class="icon-btn" id="composeBtn" aria-label="New post" title="New post">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+
+    <!-- ===== HOME ===== -->
+    <main class="screen" id="screen-home">
+      <div class="stories" id="stories"></div>
+      <div id="feed"></div>
+    </main>
+
+    <!-- ===== NOTIFICATIONS ===== -->
+    <main class="screen hidden" id="screen-notifications">
+      <div class="section-title">Notifications</div>
+      <div id="notifList"></div>
+    </main>
+
+    <!-- ===== CHAT LIST ===== -->
+    <main class="screen hidden" id="screen-chat">
+      <div class="section-title">Chat</div>
+      <div id="chatList"></div>
+    </main>
+
+    <!-- ===== CHAT WINDOW (overlays chat list) ===== -->
+    <main class="screen hidden" id="screen-chatwindow" style="display:none;">
+      <div class="chatwin-head">
+        <button class="back-btn" id="chatBack" aria-label="Back to chat list">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="avatar" id="chatwinAvatar" style="width:34px;height:34px;font-size:12px;"></div>
+        <div>
+          <div class="name" id="chatwinName"></div>
+          <div class="status">Active now</div>
+        </div>
+      </div>
+      <div class="thread" id="thread"></div>
+      <div class="composer">
+        <input type="text" id="msgInput" placeholder="Message…" autocomplete="off">
+        <button class="send-btn" id="sendBtn" aria-label="Send message">
+          <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- ===== PROFILE ===== -->
+    <main class="screen hidden" id="screen-profile">
+      <div class="profile-head">
+        <div class="avatar" id="profileAvatar" style="width:78px;height:78px;font-size:26px;"></div>
+        <div class="profile-stats">
+          <div class="stat"><div class="num" id="statPosts">0</div><div class="lbl">Posts</div></div>
+          <div class="stat"><div class="num">1.2k</div><div class="lbl">Followers</div></div>
+          <div class="stat"><div class="num">340</div><div class="lbl">Following</div></div>
+        </div>
+      </div>
+      <div class="profile-name" id="profileName">You</div>
+      <div class="profile-username">@you</div>
+      <div class="profile-bio" id="profileBio">Making noise on Chatters. Photos are abstract on purpose.</div>
+      <div class="profile-actions">
+        <button class="btn primary" id="editProfileBtn">Edit profile</button>
+        <button class="btn" id="shareProfileBtn">Share profile</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-ptab="posts">Posts</button>
+        <button class="tab" data-ptab="saved">Saved</button>
+      </div>
+      <div class="grid" id="profileGrid"></div>
+    </main>
+
+    <!-- ===== TAB BAR ===== -->
+    <nav class="tabbar">
+      <button class="tabbtn active" data-tab="home" aria-label="Home">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+      </button>
+      <button class="tabbtn" data-tab="notifications" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+        <span class="dot-badge" id="notifDot"></span>
+      </button>
+      <button class="tabbtn" data-tab="chat" aria-label="Chat">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-8.5 8.5 8.5 8.5 0 01-4-1L3 20l1.3-4A8.4 8.4 0 013 12 8.38 8.38 0 0111.5 3a8.5 8.5 0 019.5 8.5z"/></svg>
+        <span class="dot-badge" id="chatDot"></span>
+      </button>
+      <button class="tabbtn" data-tab="profile" aria-label="Profile">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===== MODAL ===== -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3 id="modalTitle">New post</h3>
+      <div id="modalBody"></div>
+      <div class="row">
+        <button class="btn" id="modalCancel">Cancel</button>
+        <button class="btn primary" id="modalConfirm">Post</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- deterministic generative art ---------------- */
+  function hashStr(s){
+    let h = 0;
+    for (let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) | 0; }
+    return Math.abs(h);
+  }
+  function gradientFor(seed){
+    const h1 = hashStr(seed+'~a') % 360;
+    const h2 = (h1 + 42 + (hashStr(seed+'~b') % 55)) % 360;
+    const l1 = 52 + (hashStr(seed+'~c') % 10);
+    return `linear-gradient(135deg, hsl(${h1} 78% ${l1}%), hsl(${h2} 70% 38%))`;
+  }
+  function initials(name){
+    return name.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+  }
+  function avatarHTML(name, seed, size){
+    return `<div class="avatar" style="background:${gradientFor(seed)};${size?`width:${size}px;height:${size}px;`:''}">${initials(name)}</div>`;
+  }
+
+  /* ---------------- mock data ---------------- */
+  const FIRST = ["Aarav","Vivaan","Ishaan","Kabir","Reyansh","Arjun","Ayaan","Krishna","Shaurya","Dev",
+    "Ananya","Diya","Aadhya","Myra","Sara","Pari","Anika","Navya","Kiara","Riya",
+    "Liam","Noah","Oliver","Elijah","James","Ava","Sophia","Isabella","Mia","Amelia",
+    "Ethan","Lucas","Mason","Logan","Jack","Emma","Olivia","Charlotte","Grace","Zoe",
+    "Yusuf","Hamza","Leon","Mateo","Sofia","Elena","Nadia","Priya","Sana","Farhan"];
+  const LAST = ["Sharma","Verma","Gupta","Mehta","Kapoor","Singh","Rao","Nair","Iyer","Khanna",
+    "Patel","Reddy","Chopra","Malhotra","Bansal","Smith","Johnson","Brown","Davis","Wilson",
+    "Clark","Lewis","Walker","Young","King","Wright","Scott","Green","Baker","Hughes"];
+
+  const PEOPLE = [];
+  for(let i=0;i<50;i++){
+    const f = FIRST[i % FIRST.length];
+    const l = LAST[(i*7+3) % LAST.length];
+    const name = `${f} ${l}`;
+    PEOPLE.push({
+      id: 'u'+i,
+      name,
+      username: (f+l).toLowerCase().replace(/[^a-z]/g,'') + (i>29? i : '')
+    });
+  }
+
+  const CAPTIONS = [
+    "Golden hour hit different today.",
+    "Small moments, big feelings.",
+    "Still figuring it out, one day at a time.",
+    "Coffee first, thoughts later.",
+    "Chasing light and good company.",
+    "New city, same chaos.",
+    "Some days are just for wandering.",
+    "Found this and couldn't not share it.",
+    "Weekend mode: fully activated.",
+    "Made something today, felt proud of it.",
+    "Quiet Sunday, loud thoughts.",
+    "Trying something new, wish me luck.",
+    "The view was worth the climb.",
+    "Not everything needs a caption.",
+    "Here for the small wins.",
+    "Slow mornings are underrated."
+  ];
+  const TIMES = ["2m","8m","23m","1h","3h","5h","9h","1d","2d","4d","1w"];
+
+  const POSTS = PEOPLE.map((p,i)=>({
+    id:'p'+i,
+    ownerId:p.id,
+    caption: CAPTIONS[(i*3+1) % CAPTIONS.length],
+    likes: 30 + (hashStr(p.id+'likes') % 900),
+    comments: 1 + (hashStr(p.id+'comm') % 40),
+    time: TIMES[i % TIMES.length],
+    liked:false,
+    saved:false
+  }));
+  // shuffle-ish order using hash so feed doesn't read as generated sequentially
+  POSTS.sort((a,b)=> (hashStr(a.id+'ord') % 97) - (hashStr(b.id+'ord') % 97));
+
+  const MY_POSTS = []; // posts added via composer, owned by "you"
+
+  const REPLIES = [
+    "Haha true.", "No way, really?", "I'm so down for that.",
+    "Send me the details!", "That's exactly what I needed to hear.",
+    "Let's plan something this week.", "Same honestly.", "Wait that's wild.",
+    "Okay I'm obsessed with this.", "Tell me more.", "Yesss finally.", "On it 👍"
+  ];
+
+  const CONVOS = PEOPLE.slice(0,16).map((p,i)=>({
+    id:'c'+i,
+    userId:p.id,
+    unread: (i%4===0) ? (1+(i%3)) : 0,
+    time: TIMES[(i*2)%TIMES.length],
+    lastMessage: REPLIES[i % REPLIES.length],
+    thread: [
+      {from:'them', text:`Hey! Saw your latest post, ${CAPTIONS[i%CAPTIONS.length].toLowerCase()}`, time:'Mon'},
+      {from:'me', text:"Thank you! Means a lot 🙌", time:'Mon'},
+      {from:'them', text: REPLIES[(i+3)%REPLIES.length], time:TIMES[(i)%TIMES.length]}
+    ]
+  }));
+
+  const NOTIF_TYPES = ['like','comment','follow'];
+  const NOTIFS = PEOPLE.slice(5,29).map((p,i)=>{
+    const type = NOTIF_TYPES[i % NOTIF_TYPES.length];
+    const post = POSTS[i % POSTS.length];
+    return {
+      id:'n'+i,
+      userId:p.id,
+      type,
+      postSeed: post.id,
+      time: TIMES[(i*3)%TIMES.length],
+      unread: i < 6,
+      group: i < 6 ? 'New' : (i < 16 ? 'Today' : 'This week')
+    };
+  });
+
+  function personById(id){ return PEOPLE.find(p=>p.id===id); }
+
+  /* ---------------- render: stories ---------------- */
+  const storiesEl = document.getElementById('stories');
+  function renderStories(){
+    let html = `<div class="story self">
+      <div class="ring">${avatarHTML('You','you')}<span class="story-add">+</span></div>
+      <div class="label">Your story</div>
+    </div>`;
+    PEOPLE.slice(0,15).forEach((p,i)=>{
+      html += `<div class="story ${i%3===0?'seen':''}">
+        <div class="ring">${avatarHTML(p.name, p.id)}</div>
+        <div class="label">${p.name.split(' ')[0]}</div>
+      </div>`;
+    });
+    storiesEl.innerHTML = html;
+  }
+
+  /* ---------------- render: feed ---------------- */
+  const feedEl = document.getElementById('feed');
+  function postCardHTML(post, isMine){
+    const owner = isMine ? {name:'You', id:'me'} : personById(post.ownerId);
+    return `<article class="post" data-post="${post.id}">
+      <div class="post-head">
+        ${avatarHTML(owner.name, isMine?'you':owner.id, 36)}
+        <div class="who">
+          <div class="name">${owner.name}</div>
+          <div class="meta">${post.time} ago</div>
+        </div>
+        <button class="more icon-btn" aria-label="More options" style="background:none;">
+          <svg viewBox="0 0 24 24" stroke-linecap="round"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+      <div class="art" style="background:${gradientFor(post.id)}">
+        <div class="cap">${post.caption}</div>
+      </div>
+      <div class="post-actions">
+        <button class="icon-btn like-btn ${post.liked?'liked':''}" aria-label="Like">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.35-9.5-8.5C.5 8.5 3 4 7 4c2 0 3.5 1 5 3 1.5-2 3-3 5-3 4 0 6.5 4.5 4.5 8.5C19 16.65 12 21 12 21z"/></svg>
+        </button>
+        <button class="icon-btn comment-btn" aria-label="Comment">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 01-8.5 8.5 8.5 8.5 0 01-4-1L3 20l1.3-4A8.4 8.4 0 013 12 8.38 8.38 0 0111.5 3a8.5 8.5 0 019.5 8.5z"/></svg>
+        </button>
+        <button class="icon-btn share-btn" aria-label="Share">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>
+        </button>
+        <button class="icon-btn save-btn push ${post.saved?'saved':''}" aria-label="Save">
+          <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4V3z"/></svg>
+        </button>
+      </div>
+      <div class="post-stats">${post.likes.toLocaleString()} likes</div>
+      <div class="post-caption"><span class="name">${owner.name.split(' ')[0].toLowerCase()}</span>${post.caption}</div>
+      <div class="post-comments-link"><button>View all ${post.comments} comments</button></div>
+      <div class="post-add-comment">
+        <input type="text" placeholder="Add a comment…">
+        <button type="button">Post</button>
+      </div>
+    </article>`;
+  }
+  function renderFeed(){
+    let html = '';
+    MY_POSTS.forEach(p=> html += postCardHTML(p, true));
+    POSTS.forEach(p=> html += postCardHTML(p, false));
+    feedEl.innerHTML = html;
+  }
+
+  feedEl.addEventListener('click', (e)=>{
+    const likeBtn = e.target.closest('.like-btn');
+    const saveBtn = e.target.closest('.save-btn');
+    const commentBtn = e.target.closest('.comment-btn');
+    const article = e.target.closest('.post');
+    if(!article) return;
+    const id = article.dataset.post;
+    const post = MY_POSTS.find(p=>p.id===id) || POSTS.find(p=>p.id===id);
+    if(likeBtn){
+      post.liked = !post.liked;
+      post.likes += post.liked ? 1 : -1;
+      likeBtn.classList.toggle('liked', post.liked);
+      likeBtn.classList.add('pulse');
+      setTimeout(()=>likeBtn.classList.remove('pulse'), 300);
+      article.querySelector('.post-stats').textContent = post.likes.toLocaleString()+' likes';
+    }
+    if(saveBtn){
+      post.saved = !post.saved;
+      saveBtn.classList.toggle('saved', post.saved);
+      renderProfileGrid();
+    }
+    if(commentBtn){
+      article.querySelector('.post-add-comment input').focus();
+    }
+  });
+  feedEl.addEventListener('input', (e)=>{
+    if(e.target.matches('.post-add-comment input')){
+      const btn = e.target.nextElementSibling;
+      btn.classList.toggle('active', e.target.value.trim().length>0);
+    }
+  });
+  feedEl.addEventListener('keydown', (e)=>{
+    if(e.target.matches('.post-add-comment input') && e.key==='Enter' && e.target.value.trim()){
+      const article = e.target.closest('.post');
+      const link = article.querySelector('.post-comments-link button');
+      const id = article.dataset.post;
+      const post = MY_POSTS.find(p=>p.id===id) || POSTS.find(p=>p.id===id);
+      post.comments += 1;
+      link.textContent = `View all ${post.comments} comments`;
+      e.target.value=''; e.target.nextElementSibling.classList.remove('active');
+    }
+  });
+
+  /* ---------------- render: notifications ---------------- */
+  const notifListEl = document.getElementById('notifList');
+  function notifText(n, person){
+    if(n.type==='like') return `<b>${person.name}</b> liked your post.`;
+    if(n.type==='comment') return `<b>${person.name}</b> commented: "${REPLIES[hashStr(n.id)%REPLIES.length]}"`;
+    return `<b>${person.name}</b> started following you.`;
+  }
+  function renderNotifications(){
+    let groups = {};
+    NOTIFS.forEach(n=>{ (groups[n.group] = groups[n.group]||[]).push(n); });
+    let html = '';
+    Object.keys(groups).forEach(g=>{
+      html += `<div class="notif-group-label">${g}</div>`;
+      groups[g].forEach(n=>{
+        const person = personById(n.userId);
+        const thumb = n.type==='follow'
+          ? `<button class="btn primary" style="padding:6px 12px;font-size:12px;flex:none;">Follow</button>`
+          : `<div class="notif-thumb" style="background:${gradientFor(n.postSeed)}"></div>`;
+        html += `<div class="notif-item ${n.unread?'unread':''}" data-id="${n.id}">
+          ${avatarHTML(person.name, person.id)}
+          <div class="body">${notifText(n, person)}<span class="time">${n.time} ago</span></div>
+          ${thumb}
+        </div>`;
+      });
+    });
+    notifListEl.innerHTML = html;
+    updateNotifDot();
+  }
+  notifListEl.addEventListener('click', (e)=>{
+    const item = e.target.closest('.notif-item');
+    if(item && !e.target.closest('button')){
+      item.classList.remove('unread');
+      const n = NOTIFS.find(x=>x.id===item.dataset.id);
+      if(n) n.unread = false;
+      updateNotifDot();
+    }
+  });
+  function updateNotifDot(){
+    const anyUnread = NOTIFS.some(n=>n.unread);
+    document.getElementById('notifDot').style.display = anyUnread ? 'block' : 'none';
+  }
+
+  /* ---------------- render: chat list ---------------- */
+  const chatListEl = document.getElementById('chatList');
+  function renderChatList(){
+    let html = '';
+    CONVOS.slice().sort((a,b)=> (b.unread>0)-(a.unread>0)).forEach(c=>{
+      const person = personById(c.userId);
+      html += `<div class="chat-row" data-id="${c.id}">
+        ${avatarHTML(person.name, person.id, 50)}
+        <div class="mid">
+          <div class="name">${person.name}</div>
+          <div class="preview ${c.unread?'unread':''}">${c.lastMessage}</div>
+        </div>
+        <div class="end">
+          <div class="time">${c.time}</div>
+          ${c.unread ? `<span class="unread-dot"></span>` : ''}
+        </div>
+      </div>`;
+    });
+    chatListEl.innerHTML = html;
+    updateChatDot();
+  }
+  function updateChatDot(){
+    const any = CONVOS.some(c=>c.unread>0);
+    document.getElementById('chatDot').style.display = any ? 'block' : 'none';
+  }
+  chatListEl.addEventListener('click', (e)=>{
+    const row = e.target.closest('.chat-row');
+    if(row) openChat(row.dataset.id);
+  });
+
+  /* ---------------- chat window ---------------- */
+  const chatWindowEl = document.getElementById('screen-chatwindow');
+  const threadEl = document.getElementById('thread');
+  let activeConvoId = null;
+
+  function openChat(id){
+    activeConvoId = id;
+    const c = CONVOS.find(x=>x.id===id);
+    const person = personById(c.userId);
+    c.unread = 0;
+    document.getElementById('chatwinAvatar').outerHTML = `<div id="chatwinAvatar" class="avatar" style="width:34px;height:34px;font-size:12px;background:${gradientFor(person.id)}">${initials(person.name)}</div>`;
+    document.getElementById('chatwinName').textContent = person.name;
+    renderThread(c);
+    document.getElementById('screen-chat').classList.add('hidden');
+    chatWindowEl.style.display = 'flex';
+    updateChatDot();
+    renderChatList();
+  }
+  function renderThread(c){
+    threadEl.innerHTML = c.thread.map(m=>`<div class="bubble ${m.from}">${m.text}<span class="t">${m.time}</span></div>`).join('');
+    threadEl.scrollTop = threadEl.scrollHeight;
+  }
+  document.getElementById('chatBack').addEventListener('click', ()=>{
+    chatWindowEl.style.display = 'none';
+    document.getElementById('screen-chat').classList.remove('hidden');
+  });
+
+  const msgInput = document.getElementById('msgInput');
+  function sendMessage(){
+    const val = msgInput.value.trim();
+    if(!val || !activeConvoId) return;
+    const c = CONVOS.find(x=>x.id===activeConvoId);
+    const now = 'now';
+    c.thread.push({from:'me', text:val, time:now});
+    c.lastMessage = val; c.time = 'now';
+    msgInput.value = '';
+    renderThread(c);
+    setTimeout(()=>{
+      const reply = REPLIES[hashStr(val+Date.now()) % REPLIES.length];
+      c.thread.push({from:'them', text:reply, time:'now'});
+      c.lastMessage = reply;
+      if(activeConvoId === c.id) renderThread(c);
+    }, 900);
+  }
+  document.getElementById('sendBtn').addEventListener('click', sendMessage);
+  msgInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendMessage(); });
+
+  /* ---------------- profile ---------------- */
+  const profileGridEl = document.getElementById('profileGrid');
+  let profileTab = 'posts';
+  function renderProfileGrid(){
+    const source = profileTab==='posts'
+      ? MY_POSTS
+      : [...MY_POSTS, ...POSTS].filter(p=>p.saved);
+    document.getElementById('statPosts').textContent = MY_POSTS.length;
+    if(source.length===0){
+      profileGridEl.innerHTML = `<div class="empty"><b>${profileTab==='posts'?'No posts yet':'Nothing saved yet'}</b>${profileTab==='posts' ? 'Tap the + icon up top to share your first post.' : 'Tap the bookmark icon on a post to save it here.'}</div>`;
+      return;
+    }
+    profileGridEl.innerHTML = source.map(p=>`<div class="cell" style="background:${gradientFor(p.id)}"></div>`).join('');
+  }
+  document.querySelectorAll('.tab[data-ptab]').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab[data-ptab]').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      profileTab = tab.dataset.ptab;
+      renderProfileGrid();
+    });
+  });
+  document.getElementById('profileAvatar').outerHTML = `<div id="profileAvatar" class="avatar" style="width:78px;height:78px;font-size:26px;background:${gradientFor('you')}">YO</div>`;
+
+  /* ---------------- tab navigation ---------------- */
+  const screens = {
+    home: document.getElementById('screen-home'),
+    notifications: document.getElementById('screen-notifications'),
+    chat: document.getElementById('screen-chat'),
+    profile: document.getElementById('screen-profile')
+  };
+  document.querySelectorAll('.tabbtn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      Object.entries(screens).forEach(([key, el])=>{
+        el.classList.toggle('hidden', key !== btn.dataset.tab);
+      });
+      chatWindowEl.style.display = 'none';
+      if(btn.dataset.tab==='chat') screens.chat.classList.remove('hidden');
+      document.getElementById('topbar').style.display = btn.dataset.tab==='home' ? 'flex' : 'none';
+    });
+  });
+
+  /* ---------------- modal: new post / edit profile ---------------- */
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  const modalConfirm = document.getElementById('modalConfirm');
+  let modalMode = 'post';
+
+  function openModal(mode){
+    modalMode = mode;
+    if(mode==='post'){
+      modalTitle.textContent = 'New post';
+      modalBody.innerHTML = `<textarea id="postCaption" rows="3" placeholder="Write a caption…" maxlength="140"></textarea>`;
+      modalConfirm.textContent = 'Share';
+    } else {
+      modalTitle.textContent = 'Edit profile';
+      const bio = document.getElementById('profileBio').textContent;
+      modalBody.innerHTML = `<input type="text" id="bioInput" value="${bio.replace(/"/g,'&quot;')}" maxlength="90">`;
+      modalConfirm.textContent = 'Save';
+    }
+    modalBackdrop.classList.add('open');
+  }
+  function closeModal(){ modalBackdrop.classList.remove('open'); }
+  document.getElementById('composeBtn').addEventListener('click', ()=>openModal('post'));
+  document.getElementById('editProfileBtn').addEventListener('click', ()=>openModal('profile'));
+  document.getElementById('shareProfileBtn').addEventListener('click', ()=>{
+    document.getElementById('shareProfileBtn').textContent = 'Link copied';
+    setTimeout(()=> document.getElementById('shareProfileBtn').textContent = 'Share profile', 1400);
+  });
+  document.getElementById('modalCancel').addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e)=>{ if(e.target===modalBackdrop) closeModal(); });
+
+  modalConfirm.addEventListener('click', ()=>{
+    if(modalMode==='post'){
+      const text = document.getElementById('postCaption').value.trim();
+      if(!text){ closeModal(); return; }
+      const newPost = { id:'mine'+MY_POSTS.length+'-'+Date.now(), caption:text, likes:0, comments:0, time:'now', liked:false, saved:false };
+      MY_POSTS.unshift(newPost);
+      renderFeed();
+      renderProfileGrid();
+    } else {
+      const text = document.getElementById('bioInput').value.trim();
+      if(text) document.getElementById('profileBio').textContent = text;
+    }
+    closeModal();
+  });
+
+  /* ---------------- boot ---------------- */
+  function boot(){
+    renderStories();
+    renderFeed();
+    renderNotifications();
+    renderChatList();
+    renderProfileGrid();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
